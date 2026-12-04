@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Пошук у масиві — візуалізатор</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #0F1B2D;
+    --panel: #14263D;
+    --panel-2: #182C46;
+    --grid: #22456B;
+    --grid-faint: #1A3555;
+    --text: #E8EEF5;
+    --muted: #7C93B3;
+    --amber: #FFC13B;
+    --teal: #33E0B4;
+    --pink: #FF5C7A;
+    --indigo: #6C8CFF;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid-faint) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, var(--grid-faint) 1px, transparent 1px) 0 0 / 28px 28px,
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding: 28px 20px 60px;
+  }
+
+  .wrap{ max-width: 980px; margin: 0 auto; }
+
+  header{ margin-bottom: 26px; }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1{
+    font-family:'JetBrains Mono', monospace;
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 800;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  header p{
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 640px;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--grid);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+
+  .controls{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  .field label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input{
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--grid);
+    border-radius: 6px;
+    padding: 9px 10px;
+    color: var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 14px;
+  }
+  .field input:focus{
+    outline: none;
+    border-color: var(--indigo);
+  }
+  .field small{ color: var(--muted); font-size: 11px; }
+
+  button{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    border-radius: 6px;
+    border: 1px solid var(--grid);
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: transform .08s ease, border-color .15s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  button:disabled{ opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary{
+    background: var(--indigo);
+    color: #0B1526;
+    border-color: var(--indigo);
+  }
+  .btn-primary:hover:not(:disabled){ filter: brightness(1.08); }
+
+  .btn-ghost{
+    background: transparent;
+    color: var(--text);
+  }
+  .btn-ghost:hover:not(:disabled){ border-color: var(--indigo); }
+
+  .row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+
+  .tabs{
+    display:flex;
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--grid);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding: 9px 12px;
+    border-radius: 5px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+    user-select: none;
+  }
+  .tab.active{
+    background: var(--panel-2);
+    color: var(--amber);
+    border-color: var(--grid);
+  }
+
+  .stage{
+    display:flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  .arr-viewport{
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .arr-track{
+    position: relative;
+    display: inline-flex;
+    gap: 8px;
+    padding: 40px 4px 46px;
+    min-width: 100%;
+  }
+  .cell{
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    min-width: 42px;
+  }
+  .cell .val{
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    background: var(--panel-2);
+    border: 1.5px solid var(--grid);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    transition: background .2s ease, border-color .2s ease, transform .2s ease, color .2s ease;
+  }
+  .cell .idx{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .cell .tag{
+    position: absolute;
+    top: -30px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .cell.cur .val{
+    border-color: var(--amber);
+    background: rgba(255,193,59,0.14);
+    transform: translateY(-3px);
+  }
+  .cell.eliminated .val{
+    opacity: 0.28;
+    border-color: var(--grid-faint);
+  }
+  .cell.found .val{
+    border-color: var(--teal);
+    background: rgba(51,224,180,0.18);
+    color: var(--teal);
+    transform: translateY(-3px) scale(1.08);
+  }
+  .cell.lo .tag, .cell.hi .tag, .cell.mid .tag, .cell.scan .tag{
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .cell.lo .tag{ background: rgba(108,140,255,0.18); color: var(--indigo); }
+  .cell.hi .tag{ background: rgba(255,92,122,0.18); color: var(--pink); }
+  .cell.mid .tag{ background: rgba(255,193,59,0.2); color: var(--amber); }
+  .cell.scan .tag{ background: rgba(255,193,59,0.2); color: var(--amber); }
+
+  .range-bar{
+    position: absolute;
+    bottom: 22px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--indigo), var(--pink));
+    border-radius: 3px;
+    transition: left .25s ease, width .25s ease, opacity .2s ease;
+  }
+
+  .stat-row{
+    display:flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .stat{
+    background: var(--bg);
+    border: 1px solid var(--grid);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stat b{ color: var(--text); font-size: 14px; }
+
+  .log{
+    max-height: 220px;
+    overflow-y: auto;
+    display:flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .log-line{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-left: 2px solid var(--grid);
+    background: var(--bg);
+    border-radius: 0 5px 5px 0;
+  }
+  .log-line.hit{ color: var(--amber); border-left-color: var(--amber); }
+  .log-line.win{ color: var(--teal); border-left-color: var(--teal); }
+  .log-line.miss{ color: var(--pink); border-left-color: var(--pink); }
+
+  .result-banner{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px 16px;
+    border-radius: 7px;
+    display:none;
+  }
+  .result-banner.show{ display:block; }
+  .result-banner.win{ background: rgba(51,224,180,0.12); color: var(--teal); border: 1px solid rgba(51,224,180,0.4); }
+  .result-banner.miss{ background: rgba(255,92,122,0.12); color: var(--pink); border: 1px solid rgba(255,92,122,0.4); }
+
+  .hint{ font-size: 12px; color: var(--muted); margin-top: 10px; line-height:1.5; }
+  .hint code{ color: var(--amber); }
+
+  h2{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">01 — генерація · 02 — пошук · 03 — аналіз</div>
+    <h1>Лінійний vs. Бінарний пошук</h1>
+    <p>Згенеруйте масив за власними параметрами, введіть значення для пошуку — і подивіться, крок за кроком, як кожен алгоритм звужує область пошуку.</p>
+  </header>
+
+  <div class="panel">
+    <h2>Параметри масиву</h2>
+    <div class="controls">
+      <div class="field">
+        <label for="count">Кількість елементів</label>
+        <input type="number" id="count" value="16" min="2" max="60">
+      </div>
+      <div class="field">
+        <label for="min">Мін. значення</label>
+        <input type="number" id="min" value="1" max="998">
+      </div>
+      <div class="field">
+        <label for="max">Макс. значення</label>
+        <input type="number" id="max" value="100" min="2">
+      </div>
+      <button class="btn-primary" id="generate">Згенерувати масив</button>
+    </div>
+    <div class="hint" id="arrayHint"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Пошук</h2>
+    <div class="controls">
+      <div class="field" style="grid-column: span 1;">
+        <label for="target">Значення для пошуку</label>
+        <input type="number" id="target" placeholder="напр. 42">
+      </div>
+      <div class="field" style="grid-column: span 2;">
+        <label>Алгоритм</label>
+        <div class="tabs">
+          <div class="tab active" data-algo="linear">Лінійний пошук</div>
+          <div class="tab" data-algo="binary">Бінарний пошук</div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" id="run">▶ Запустити пошук</button>
+      <button class="btn-ghost" id="step" disabled>Крок →</button>
+      <button class="btn-ghost" id="reset" disabled>Скинути</button>
+    </div>
+    <div class="hint" id="algoHint"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Візуалізація</h2>
+    <div class="stage">
+      <div class="arr-viewport">
+        <div class="arr-track" id="track"></div>
+      </div>
+      <div class="result-banner" id="banner"></div>
+      <div class="stat-row" id="stats"></div>
+      <div>
+        <div class="hint" style="margin-bottom:8px;">Журнал кроків</div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const el = id => document.getElementById(id);
+  const countInput = el('count'), minInput = el('min'), maxInput = el('max');
+  const targetInput = el('target');
+  const track = el('track'), banner = el('banner'), statsEl = el('stats'), logEl = el('log');
+  const runBtn = el('run'), stepBtn = el('step'), resetBtn = el('reset'), genBtn = el('generate');
+  const arrayHint = el('arrayHint'), algoHint = el('algoHint');
+  const tabs = document.querySelectorAll('.tab');
+
+  let array = [];
+  let algo = 'linear';
+  let steps = [];       // precomputed step objects
+  let stepIndex = -1;
+  let comparisons = 0;
+  let running = false;
+  let autoTimer = null;
+
+  const ALGO_HINTS = {
+    linear: 'Лінійний пошук перевіряє елементи по черзі зліва направо, доки не знайде значення або не дійде до кінця масиву. Складність: O(n). Працює на будь-якому масиві, впорядкованому чи ні.',
+    binary: 'Бінарний пошук порівнює ціль із середнім елементом і відкидає половину масиву на кожному кроці. Складність: O(log n). Вимагає відсортованого масиву — масив автоматично сортується перед пошуком.'
+  };
+
+  function clampInt(v, lo, hi){
+    v = Math.round(v);
+    if (isNaN(v)) v = lo;
+    return Math.min(Math.max(v, lo), hi);
+  }
+
+  function generateArray(){
+    let count = clampInt(parseFloat(countInput.value), 2, 60);
+    let min = Math.round(parseFloat(minInput.value));
+    let max = Math.round(parseFloat(maxInput.value));
+    if (isNaN(min)) min = 1;
+    if (isNaN(max)) max = 100;
+    if (max <= min) max = min + count;
+    countInput.value = count; minInput.value = min; maxInput.value = max;
+
+    const set = new Set();
+    const range = max - min + 1;
+    const useUnique = range >= count;
+    array = [];
+    if (useUnique){
+      while (set.size < count){
+        set.add(min + Math.floor(Math.random() * range));
+      }
+      array = Array.from(set);
+    } else {
+      for (let i=0;i<count;i++) array.push(min + Math.floor(Math.random()*range));
+    }
+    arrayHint.innerHTML = `Згенеровано <code>${count}</code> елементів у діапазоні [<code>${min}</code>, <code>${max}</code>]${useUnique ? '' : ' (значення можуть повторюватись — діапазон замалий для унікальних)'}.`;
+    resetSearch();
+    renderArray(null);
+  }
+
+  function renderArray(rangeInfo){
+    track.innerHTML = '';
+    array.forEach((v,i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.id = 'cell-'+i;
+      cell.innerHTML = `<div class="tag"></div><div class="val">${v}</div><div class="idx">${i}</div>`;
+      track.appendChild(cell);
+    });
+  }
+
+  function resetSearch(){
+    steps = []; stepIndex = -1; comparisons = 0; running = false;
+    clearTimeout(autoTimer);
+    banner.className = 'result-banner';
+    banner.textContent = '';
+    logEl.innerHTML = '';
+    updateStats();
+    stepBtn.disabled = true;
+    resetBtn.disabled = true;
+    document.querySelectorAll('.cell').forEach(c => {
+      c.className = 'cell';
+      c.querySelector('.tag').textContent = '';
+    });
+    const oldBar = track.querySelector('.range-bar');
+    if (oldBar) oldBar.remove();
+  }
+
+  function updateStats(){
+    statsEl.innerHTML = `
+      <div class="stat">Порівнянь: <b>${comparisons}</b></div>
+      <div class="stat">Крок: <b>${Math.max(stepIndex+1,0)} / ${steps.length}</b></div>
+      <div class="stat">Розмір масиву: <b>${array.length}</b></div>
+      <div class="stat">Алгоритм: <b>${algo === 'linear' ? 'O(n)' : 'O(log n)'}</b></div>
+    `;
+  }
+
+  function addLog(text, cls){
+    const line = document.createElement('div');
+    line.className = 'log-line' + (cls ? ' '+cls : '');
+    line.textContent = text;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // --- build step lists ---
+  function buildLinearSteps(target){
+    const s = [];
+    for (let i=0;i<array.length;i++){
+      if (array[i] === target){
+        s.push({type:'found', i, text:`Індекс ${i}: значення ${array[i]} = ${target} → ЗНАЙДЕНО!`});
+        return s;
+      } else {
+        s.push({type:'scan', i, text:`Індекс ${i}: значення ${array[i]} ≠ ${target}, продовжуємо`});
+      }
+    }
+    s.push({type:'notfound', text:`Значення ${target} не знайдено в масиві.`});
+    return s;
+  }
+
+  function buildBinarySteps(target, sortedArr, order){
+    const s = [];
+    let lo = 0, hi = sortedArr.length - 1;
+    while (lo <= hi){
+      const mid = Math.floor((lo+hi)/2);
+      const v = sortedArr[mid];
+      if (v === target){
+        s.push({type:'found', lo, hi, mid, origIdx: order[mid], text:`low=${lo}, high=${hi}, mid=${mid}: значення ${v} = ${target} → ЗНАЙДЕНО!`});
+        return s;
+      } else if (v < target){
+        s.push({type:'gt', lo, hi, mid, origIdx: order[mid], text:`low=${lo}, high=${hi}, mid=${mid}: значення ${v} < ${target} → шукаємо праворуч`});
+        lo = mid + 1;
+      } else {
+        s.push({type:'lt', lo, hi, mid, origIdx: order[mid], text:`low=${lo}, high=${hi}, mid=${mid}: значення ${v} > ${target} → шукаємо ліворуч`});
+        hi = mid - 1;
+      }
+    }
+    s.push({type:'notfound', text:`Значення ${target} не знайдено в масиві.`});
+    return s;
+  }
+
+  let sortedForBinary = [];
+  let orderForBinary = [];
+
+  function prepareRun(){
+    const target = parseFloat(targetInput.value);
+    if (array.length === 0){ alert('Спочатку згенеруйте масив.'); return null; }
+    if (isNaN(target)){ alert('Введіть числове значення для пошуку.'); return null; }
+    return target;
+  }
+
+  function run(){
+    const target = prepareRun();
+    if (target === null || target === undefined) return;
+    resetSearch();
+
+    if (algo === 'linear'){
+      steps = buildLinearSteps(target);
+    } else {
+      // sort a copy, keep track of original indices for display mapping
+      orderForBinary = array.map((v,i)=>i).sort((a,b)=>array[a]-array[b]);
+      sortedForBinary = orderForBinary.map(i=>array[i]);
+      // re-render array in sorted order for binary search clarity
+      array = sortedForBinary;
+      renderArray();
+      steps = buildBinarySteps(target, sortedForBinary, orderForBinary.map((_,i)=>i));
+      addLog(`Масив відсортовано для бінарного пошуку.`, null);
+    }
+
+    stepBtn.disabled = false;
+    resetBtn.disabled = false;
+    updateStats();
+    autoAdvance();
+  }
+
+  function autoAdvance(){
+    if (stepIndex + 1 >= steps.length){ running = false; return; }
+    running = true;
+    advanceStep();
+    if (stepIndex + 1 < steps.length){
+      autoTimer = setTimeout(autoAdvance, 650);
+    } else {
+      running = false;
+    }
+  }
+
+  function clearCellStates(){
+    document.querySelectorAll('.cell').forEach(c=>{
+      c.classList.remove('cur','eliminated','found','lo','hi','mid','scan');
+      c.querySelector('.tag').textContent = '';
+    });
+  }
+
+  function advanceStep(){
+    if (stepIndex + 1 >= steps.length) return;
+    stepIndex++;
+    const st = steps[stepIndex];
+    clearTimeout(autoTimer);
+
+    if (algo === 'linear'){
+      renderLinearStep(st);
+    } else {
+      renderBinaryStep(st);
+    }
+    updateStats();
+  }
+
+  function renderLinearStep(st){
+    if (st.type === 'notfound'){
+      banner.className = 'result-banner show miss';
+      banner.textContent = '✕ ' + st.text;
+      addLog(st.text, 'miss');
+      return;
+    }
+    comparisons++;
+    const cell = document.getElementById('cell-'+st.i);
+    document.querySelectorAll('.cell').forEach((c,idx)=>{
+      if (idx < st.i) c.classList.add('eliminated');
+    });
+    if (st.type === 'found'){
+      cell.classList.add('found');
+      banner.className = 'result-banner show win';
+      banner.textContent = '✓ ' + st.text;
+      addLog(st.text, 'win');
+    } else {
+      cell.classList.add('cur','scan');
+      cell.querySelector('.tag').textContent = 'i='+st.i;
+      addLog(st.text, 'hit');
+    }
+  }
+
+  function renderBinaryStep(st){
+    if (st.type === 'notfound'){
+      banner.className = 'result-banner show miss';
+      banner.textContent = '✕ ' + st.text;
+      addLog(st.text, 'miss');
+      const bar = track.querySelector('.range-bar');
+      if (bar) bar.style.opacity = '0';
+      return;
+    }
+    comparisons++;
+    clearCellStates();
+    document.querySelectorAll('.cell').forEach((c,idx)=>{
+      if (idx < st.lo || idx > st.hi) c.classList.add('eliminated');
+    });
+    const loCell = document.getElementById('cell-'+st.lo);
+    const hiCell = document.getElementById('cell-'+st.hi);
+    const midCell = document.getElementById('cell-'+st.mid);
+    if (st.lo !== st.mid) { loCell.classList.add('lo'); loCell.querySelector('.tag').textContent = 'low'; }
+    if (st.hi !== st.mid) { hiCell.classList.add('hi'); hiCell.querySelector('.tag').textContent = 'high'; }
+    midCell.classList.add('cur','mid');
+    midCell.querySelector('.tag').textContent = st.lo===st.mid && st.hi===st.mid ? 'low/mid/high' : (st.lo===st.mid ? 'low/mid' : (st.hi===st.mid ? 'mid/high' : 'mid'));
+
+    // range bar under lo..hi
+    let bar = track.querySelector('.range-bar');
+    if (!bar){
+      bar = document.createElement('div');
+      bar.className = 'range-bar';
+      track.appendChild(bar);
+    }
+    const loRect = loCell.offsetLeft;
+    const hiRect = hiCell.offsetLeft + hiCell.offsetWidth;
+    bar.style.left = loRect + 'px';
+    bar.style.width = (hiRect - loRect) + 'px';
+    bar.style.opacity = '1';
+
+    if (st.type === 'found'){
+      midCell.classList.add('found');
+      banner.className = 'result-banner show win';
+      banner.textContent = '✓ ' + st.text;
+      addLog(st.text, 'win');
+    } else {
+      addLog(st.text, 'hit');
+    }
+  }
+
+  function stepOnce(){
+    clearTimeout(autoTimer);
+    running = false;
+    advanceStep();
+  }
+
+  // events
+  genBtn.addEventListener('click', generateArray);
+  runBtn.addEventListener('click', run);
+  stepBtn.addEventListener('click', stepOnce);
+  resetBtn.addEventListener('click', () => { resetSearch(); renderArray(); });
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      algo = tab.dataset.algo;
+      algoHint.textContent = ALGO_HINTS[algo];
+      resetSearch();
+    });
+  });
+
+  algoHint.textContent = ALGO_HINTS.linear;
+  generateArray();
+})();
+</script>
+</body>
+</html>
