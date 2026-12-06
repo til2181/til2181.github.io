@@ -5,19 +5,19 @@
 <title>Стек та Черга — Схема структур даних</title>
 <style>
   :root{
-    --bg: #0a1622;
-    --bg-deep: #071019;
-    --grid: rgba(79, 195, 247, 0.07);
-    --grid-strong: rgba(79, 195, 247, 0.14);
-    --blue: #4fc3f7;
-    --blue-dim: #2a6f8f;
-    --blue-glow: rgba(79, 195, 247, 0.55);
-    --amber: #ffb74d;
-    --amber-glow: rgba(255, 183, 77, 0.55);
-    --paper: #dceefb;
-    --paper-dim: #7fa8c2;
-    --line: #1e3a52;
-    --panel: #0d1e2e;
+    --bg: #eef4f9;
+    --bg-deep: #ffffff;
+    --grid: rgba(11, 111, 168, 0.07);
+    --grid-strong: rgba(11, 111, 168, 0.13);
+    --blue: #0b6fa8;
+    --blue-dim: #86b6d3;
+    --blue-glow: rgba(11, 111, 168, 0.35);
+    --amber: #c76a00;
+    --amber-glow: rgba(199, 106, 0, 0.35);
+    --paper: #12293b;
+    --paper-dim: #56707f;
+    --line: #c5d6e4;
+    --panel: #f8fbfe;
     --mono: "IBM Plex Mono", "Courier New", monospace;
     --sans: "Inter", "Segoe UI", sans-serif;
   }
@@ -26,7 +26,7 @@
 
   html,body{
     margin:0; padding:0;
-    background: var(--bg-deep);
+    background: var(--bg);
     color: var(--paper);
     font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
@@ -48,7 +48,7 @@
   /* ===== HEADER ===== */
   .titleblock{
     border: 1px solid var(--line);
-    background: linear-gradient(180deg, rgba(79,195,247,0.05), transparent);
+    background: linear-gradient(180deg, rgba(11,111,168,0.05), transparent);
     padding: 18px 22px;
     display:flex;
     justify-content: space-between;
@@ -191,7 +191,7 @@
     font-size: 15px;
     font-weight: 600;
     color: var(--paper);
-    background: rgba(79,195,247,0.06);
+    background: rgba(11,111,168,0.06);
     border: 1px solid var(--blue-dim);
     display:flex;
     align-items:center;
@@ -212,7 +212,7 @@
   .cell.active{
     border-color: var(--blue);
     box-shadow: 0 0 14px var(--blue-glow);
-    background: rgba(79,195,247,0.14);
+    background: rgba(11,111,168,0.14);
   }
   .cell.leaving{
     animation: cellOut 0.28s ease-in forwards;
@@ -302,9 +302,9 @@
     transition: all 0.15s ease;
   }
   button:hover:not(:disabled){
-    background: rgba(79,195,247,0.12);
+    background: rgba(11,111,168,0.12);
     border-color: var(--blue);
-    box-shadow: 0 0 10px rgba(79,195,247,0.25);
+    box-shadow: 0 0 10px rgba(11,111,168,0.25);
   }
   button:active:not(:disabled){ transform: translateY(1px); }
   button:disabled{
@@ -313,12 +313,12 @@
   }
   button.warn{
     color: var(--amber);
-    border-color: #8a6229;
+    border-color: #e0b07a;
   }
   button.warn:hover:not(:disabled){
-    background: rgba(255,183,77,0.12);
+    background: rgba(199,106,0,0.12);
     border-color: var(--amber);
-    box-shadow: 0 0 10px rgba(255,183,77,0.25);
+    box-shadow: 0 0 10px rgba(199,106,0,0.25);
   }
   button.ghost{
     color: var(--paper-dim);
@@ -382,7 +382,7 @@
   }
   #logList li{
     padding: 5px 0;
-    border-bottom: 1px solid rgba(30,58,82,0.5);
+    border-bottom: 1px solid rgba(197,214,228,0.7);
     display:flex; gap:10px;
     animation: fadeIn 0.25s ease;
   }
