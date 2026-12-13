@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Сортування власноруч</title>
+<meta name="claude:search" content="Інтерактивний тренажер сортування масиву за зростанням методом обміну (бульбашки) та методом вибору. Учень перетягує кольорові стовпчики між комірками з індексами та двома комірками обміну. Темний креслярський стиль.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1b34;--panel:#10264a;--line:#2b6f8f;--cyan:#5fd4f4;--text:#e6f1ff;--muted:#9db4d0;--amber:#ffbe3d;--teal:#34d1b2;--red:#ff7b7b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(rgba(95,212,244,.07) 1px,transparent 1px) 0 0/28px 28px;color:var(--text);font:15px/1.5 "JetBrains Mono",ui-monospace,monospace}
+main{max-width:860px;margin:auto;padding:20px 12px}
+h1{font-size:1.5rem;margin:0 0 14px}
+h2{font-size:1rem;margin:22px 0 8px;color:var(--cyan)}
+.bar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#0b1b34;font-weight:700}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+#task{background:var(--panel);border-left:4px solid var(--teal);padding:10px 14px;margin:14px 0}
+#msg{min-height:3em;margin:8px 0;color:var(--muted)}
+#msg.bad{color:var(--red)}#msg.good{color:var(--teal)}
+#array{display:grid;gap:4px}
+.cell{height:240px;padding:4px;border:2px dashed var(--line);border-radius:6px;display:flex;align-items:flex-end;position:relative}
+.cell.locked{border:2px solid var(--teal);background:rgba(52,209,178,.14)}
+.cell.locked .col{cursor:not-allowed;opacity:.65}
+.cell.locked::after{content:"✓";position:absolute;top:4px;left:0;right:0;text-align:center;color:var(--teal);font-weight:700}
+.cell.hint{border-color:var(--amber);box-shadow:0 0 14px var(--amber)}
+.cell.picked{border:2px solid var(--cyan)}
+.col{width:100%;border-radius:4px 4px 0 0;cursor:grab;touch-action:none;user-select:none;color:#0b1b34;font-weight:700;text-align:center;font-size:13px}
+.idx{text-align:center;color:var(--cyan);font-size:12px;margin-top:4px;white-space:nowrap}
+#buffer{display:flex;gap:20px;justify-content:center}
+#buffer>div{width:90px}
+.ghost{position:fixed;pointer-events:none;z-index:20;cursor:grabbing}
+</style>
+</head>
+<body>
+<main>
+<h1>Сортування власноруч</h1>
+<div class="bar-row">
+<button id="mB" aria-pressed="true">Метод обміну</button>
+<button id="mS" aria-pressed="false">Метод вибору</button>
+<select id="size" aria-label="Кількість елементів"><option value="6">6 елементів</option><option value="8" selected>8 елементів</option><option value="10">10 елементів</option></select>
+<button id="new">Новий масив</button>
+<button id="again">Почати спочатку</button>
+<button id="help">Підказка</button>
+</div>
+<div id="task"></div>
+<h2>Масив a (за зростанням)</h2>
+<div id="array"></div>
+<h2>Комірки обміну</h2>
+<div id="buffer"></div>
+<p id="msg" role="status"></p>
+<p>Обмінів: <b id="sw">0</b>. Помилок: <b id="er">0</b>. Підказок: <b id="hn">0</b>.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let method='b',n=8,start=[],a=[],slots=[],locked=[],exp=null,j,end,last,pass,i,swaps,errs,hints,hint=false,picked=null,drag=null;
+
+function generate(){
+  n=+$('size').value;
+  let inv;
+  do{
+    start=[2,4,6,8,10,12,14,16,18,20].sort(()=>Math.random()-.5).slice(0,n);
+    inv=0;start.forEach((v,x)=>start.slice(x+1).forEach(w=>{if(v>w)inv++}));
+  }while(inv<n);
+  reset();
+}
+function reset(){
+  a=[...start];slots=[...a,null,null];locked=Array(n).fill(false);
+  j=0;end=n;last=-1;pass=1;i=0;swaps=errs=hints=0;hint=false;picked=null;
+  next();say('Перетягніть два елементи в комірки обміну, а потім поставте їх назад, помінявши місцями.');render();
+}
+// Визначає наступний обмін за алгоритмом і блокує комірки з остаточними елементами
+function next(){
+  exp=null;
+  if(method==='b'){
+    while(end>1){
+      while(j<end-1&&a[j]<=a[j+1])j++;
+      if(j<end-1){exp=[j,j+1];return}
+      end=last+1;locked.fill(true,end);j=0;last=-1;pass++;
+    }
+    locked.fill(true);
+  }else{
+    for(;i<n;i++){
+      let m=i;for(let k=i+1;k<n;k++)if(a[k]<a[m])m=k;
+      if(m!==i){exp=[i,m];return}
+      locked[i]=true;
+    }
+  }
+}
+function say(t,c=''){$('msg').textContent=t;$('msg').className=c}
+
+function move(from,to){
+  if(to===null||from===to)return render();
+  if(to<n&&locked[to]){say('Ця комірка вже заблокована: елемент стоїть на своєму місці.','bad');return render()}
+  if(slots[to]!==null){say('У комірці може бути лише один стовпчик.','bad');return render()}
+  slots[to]=slots[from];slots[from]=null;hint=false;
+  if(slots[n]===null&&slots[n+1]===null)check();
+  render();
+}
+function check(){
+  const now=slots.slice(0,n);
+  if(now.every((v,k)=>v===a[k]))return say('Елементи повернуто на місця. Масив не змінився.');
+  const want=[...a];[want[exp[0]],want[exp[1]]]=[want[exp[1]],want[exp[0]]];
+  if(now.every((v,k)=>v===want[k])){
+    a=want;swaps++;
+    const before=locked.filter(Boolean).length;
+    if(method==='b'){last=j;j++}else{locked[i]=true;i++}
+    next();
+    if(!exp)say(`Масив відсортовано! Обмінів: ${swaps}, помилок: ${errs}.`,'good');
+    else say(locked.filter(Boolean).length>before?'Правильно! Комірку з елементом на остаточному місці заблоковано.':'Правильний обмін!','good');
+  }else{
+    errs++;
+    say(method==='b'
+      ?'Не той обмін. Рухайтеся зліва направо, порівнюйте сусідні a[j] і a[j+1] та міняйте першу пару, де лівий більший.'
+      :`Не той обмін. Знайдіть найменший елемент від a[${i}] до кінця і поміняйте його з a[${i}].`,'bad');
+  }
+  slots=[...a,null,null];
+}
+
+function cell(k){
+  const d=document.createElement('div'),v=slots[k];
+  d.className='cell'+(locked[k]?' locked':'')+(picked===k?' picked':'')+(hint&&exp&&exp.includes(k)?' hint':'');
+  d.dataset.k=k;d.tabIndex=locked[k]?-1:0;
+  d.setAttribute('aria-label',(k<n?`a[${k}]`:'комірка обміну '+(k-n+1))+(v===null?', порожня':', висота '+v));
+  if(v!==null){
+    const c=document.createElement('div');c.className='col';c.textContent=v;
+    c.style.height=v*4.4+'%';c.style.background=`hsl(${v*17} 80% 66%)`;
+    c.onpointerdown=e=>grab(e,k,c);d.append(c);
+  }
+  d.onkeydown=e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();
+    if(picked===null){if(v!==null&&!locked[k]){picked=k;render()}}
+    else{const f=picked;picked=null;move(f,k)}
+    document.querySelector(`[data-k="${k}"]`).focus();
+  };
+  return d;
+}
+function wrap(k,label){
+  const w=document.createElement('div'),t=document.createElement('div');
+  t.className='idx';t.textContent=label;w.append(cell(k),t);return w;
+}
+function render(){
+  $('array').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+  $('array').replaceChildren(...Array.from({length:n},(_,k)=>wrap(k,n>8?`[${k}]`:`a[${k}]`)));
+  $('buffer').replaceChildren(wrap(n,'обмін 1'),wrap(n+1,'обмін 2'));
+  $('task').textContent=!exp?'Готово! Усі елементи стоять за зростанням. Спробуйте інший метод.'
+    :method==='b'?`Метод обміну, прохід ${pass}. Порівнюйте сусідні елементи зліва направо серед незаблокованих. Якщо лівий більший за правий, поміняйте їх.`
+    :`Метод вибору, крок ${i+1}. Знайдіть найменший елемент від a[${i}] до a[${n-1}] і поміняйте його з a[${i}].`;
+  $('sw').textContent=swaps;$('er').textContent=errs;$('hn').textContent=hints;
+}
+
+function grab(e,k,c){
+  if(drag||locked[k]||e.button>0)return;
+  e.preventDefault();picked=null;
+  const r=c.getBoundingClientRect(),g=c.cloneNode(true);
+  g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';
+  drag={k,g,c,id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+  document.body.append(g);c.style.opacity=.2;follow(e);
+}
+function follow(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.g.style.left=e.clientX-drag.dx+'px';drag.g.style.top=e.clientY-drag.dy+'px';
+}
+function drop(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {k,g}=drag;g.remove();drag=null;
+  const t=e.type==='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
+  move(k,t?+t.dataset.k:null);
+}
+addEventListener('pointermove',follow);
+addEventListener('pointerup',drop);
+addEventListener('pointercancel',drop);
+
+function setMethod(m){
+  method=m;$('mB').setAttribute('aria-pressed',m==='b');$('mS').setAttribute('aria-pressed',m==='s');reset();
+}
+$('mB').onclick=()=>setMethod('b');
+$('mS').onclick=()=>setMethod('s');
+$('new').onclick=$('size').onchange=generate;
+$('again').onclick=reset;
+$('help').onclick=()=>{
+  if(!exp)return;
+  slots=[...a,null,null];hints++;hint=true;
+  say(`Поміняйте місцями a[${exp[0]}] і a[${exp[1]}].`);render();
+};
+generate();
+</script>
+</body>
+</html>
